@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+  <head>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html, body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #000;
+      }
+
+      #startScreen {
+        position: fixed;
+        display: grid;
+        place-items: center;
+        inset: 0;
+      }
+
+      #atom {
+        pointer-events: none; /* canvas ignores mouse*/
+        position: fixed; /* so it doesn't push the button*/
+        top: 0;
+        left: 0;
+        display:block;
+        width: 100vw;
+        height: 100vh;
+      }
+
+      .ring {
+        position: fixed;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          border: 1px solid #FFF;
+          border-radius: 50%;
+          pointer-events: none;
+      }
+
+      .ring.a {
+          opacity: 30%;
+          width: 80vmin;
+          height: 80vmin;
+          transition: opacity 1.5s;
+      }
+
+      .ring.b {
+        width: 10vmin;
+        height: 10vmin;
+        opacity: 60%;
+        transition: opacity 4s;
+      }
+
+      .line {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(150deg);
+        background: #FFF;
+        opacity: 30%;
+        transition: opacity 2.5s;
+        pointer-events: none;
+      }
+
+      .line.a {
+      width: 110vmin;     
+      height: 1px;
+    }
+
+      body:has(#start:hover) .ring.a {
+        opacity: 0;                                    
+      }
+
+      body:has(#start:hover) .ring.b {
+        opacity: 0;                                     
+      }
+
+      body:has(#start:hover) .line.a {
+        opacity: 0;                                     
+      }
+
+      #start {
+        position: relative;
+        z-index: 1;
+        width: 10px;
+        height: 10px;
+        border-radius: 70%;
+        border: .25px solid #FFF;
+        color: transparent;
+        background-color: #FFF;
+        font: 8px monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        overflow: hidden;
+        cursor: pointer;
+        transition: width 0.5s, height 0.5s, border 0.5s, background-color 0.5s, color 0.5s;
+      }
+
+      #start:hover {
+        width: 65px;
+        height: 65px;
+        background-color: #000;
+        color: #FFF;
+        border: 1px solid #000;
+      }
+
+      #start:focus-visible {
+        outline: 1px solid #FFF;
+        outline-offset: 6px;
+      }
+
+      #musicFrame {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        width: 1px;
+        height: 1px;
+        border: 0;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 99999;
+      }
+
+     /*       second page stuf                 */
+
+      #game {
+        display: none;
+        position: fixed;
+        background: #000;
+        inset: 0;
+        color: #FFF;
+        font: 14px monospace;
+        padding: 24px 24px 60px;
+        grid-template-columns: 1fr 240px 1fr;
+        grid-template-rows: auto 1fr;
+        gap: 24px;
+      }
+
+      #rounds {
+        grid-column: 1 / -1; 
+        display: flex;          
+        gap: 8px;
+        align-items: center;
+      }
+    
+      .cube{
+        width: 14px;                        
+        height: 14px;                          
+        border: 1px solid #FFF;  
+      }
+
+      .cube.on{
+        background: #FFF;
+      }
+
+
+      #left{
+        position: relative; 
+      }
+
+      #bohr{
+        position: absolute;                       
+        inset: 0;                              
+        width: 100%;                         
+        height: 100%;     
+      }
+      
+      #middle{
+        display: flex;                            
+        flex-direction: column;                  
+        justify-content: center;               
+        justify-self: center;                   
+        width: 100%;                           
+        max-width: 240px;                       
+        gap: 34px; 
+      }
+        
+      #middle label {
+        display: flex;
+        flex-direction: column;                
+        gap: 6px;
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      #middle input, #check {
+        background: #000;
+        color: #FFF;
+        border: 1px solid #FFF;
+        padding: 10px;
+        font: inherit;                           
+      }
+
+      #right {
+        display: flex;                           
+        flex-direction: column;                   
+        gap: 26px;                             
+        justify-self: end;                      
+        align-self: center;                   
+      }
+
+      #drawer {
+        position: fixed;                         
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: #000;
+        border-top: 1px solid #FFF;
+        font: 12px monospace;
+        transform: translateY(calc(100% - 36px));  
+        transition: transform 0.4s;            
+      }
+
+      #drawer.open {
+        transform: none;
+      }
+
+      #tab {
+        height: 36px;                             
+        display: flex;                            
+        align-items: center;                      
+        justify-content: center;                  
+        font-size: 11px;                          
+        letter-spacing: 0.18em;                   
+        text-transform: uppercase;                
+        cursor: pointer;                          
+      }
+
+      #table {
+        display: grid;
+        grid-template-columns: repeat(18, minmax(36px, 54px));            /* 18 equal columns */
+        grid-template-rows: repeat(7, 56px) 22px repeat(2, 56px);   /* 7 periods, a gap, 2 f-block rows */
+        justify-content: center;  
+        gap: 2px;
+        padding: 12px 24px 24px;              
+     }
+
+       .cell {
+        border: 1px solid #FFF;
+        display: flex;
+        flex-direction: column;    
+        align-items: center;
+        justify-content: center;
+        line-height: 1.1;
+      }
+
+      .cell small {
+        font-size: 8px;
+        opacity: 0.6;
+      }
+
+       #levels {
+        position: fixed;
+        right: min(calc(50% + 47.6vmin + 14px), calc(100% - 227px));
+        top: calc(50% + 29vmin);
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+        color: #FFF;
+        font: 11px monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      .level {
+        opacity: 0.3;                   
+        cursor: pointer;
+        transition: opacity 0.4s;
+      }
+
+      .level span { margin-left: 14px; }
+
+      .level:hover { opacity: 0.6; }
+      .level.chosen { opacity: 1; }    
+
+      #hydrogen {
+        position: fixed;
+        left: min(calc(50% + 50.2vmin), calc(100% - 28px));
+        top: calc(50% - 29vmin);
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        color: #FFF;
+        font: 12px monospace;
+        line-height: 1.5;
+      }
+
+      #hydrogen small { font-size: 8px; opacity: 0.6; }
+
+      #quit {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      #sure { display: none; }
+      #quit.asking #sure { display: inline; }
+
+      #x {
+        background: none;
+        border: none;           
+        color: #FFF;
+        font: inherit;
+        padding: 4px 10px;
+        cursor: pointer;
+      }
+
+      #yes, #no, #again, #back {
+        background: #000;
+        color: #FFF;
+        border: 1px solid #FFF;
+        padding: 4px 10px;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .row {                          
+        display: grid;
+        grid-template-columns: 30px 88px 146px 204px;   /* fixed slots for s, p, d, f: 1, 3, 5, 7 boxes */
+        column-gap: 30px;
+      }
+
+      .boxes { display: flex; }
+
+      .box {
+        width: 30px;
+        height: 30px;
+        border: 1px solid #FFF;
+        margin-right: -1px;             
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        cursor: pointer;
+        user-select: none;         
+      }
+
+      .name {                          
+        margin-top: 4px;
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        text-align: center;
+      }
+
+      #feedback {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;              
+        min-height: 5.5em;      
+      }
+
+      .right {
+        text-decoration: line-through;  
+      }
+
+      #popup {
+        display: none;
+        position: fixed;
+        inset: 0;                     
+        z-index: 10;
+        background: rgba(0, 0, 0, 0.85);
+        place-items: center;
+      }
+
+      #popup.show { display: grid; }
+
+      #popupBox {
+        background: #000;
+        border: 1px solid #FFF;
+        padding: 32px;
+        width: 320px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      #popupTitle {
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      #summary {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      #summary div {               
+        display: flex;
+        justify-content: space-between;
+      }
+
+      #popupButtons {
+        display: flex;
+        gap: 8px;
+      }
+
+      #fade {
+        position: fixed;
+        inset: 0;
+        background: #000;
+        opacity: 0;
+        pointer-events: none;   /* clicks pass through when invisible */
+        z-index: 100000;
+        transition: opacity 0.6s;
+      }
+
+      #fade.show {
+        opacity: 1;
+        pointer-events: auto;   /* blocks clicks mid-fade so nothing double-fires */
+      }
+
+      #score {
+        margin-left: 16px;
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+    </style>
+  </head>
+  <body>
+    <div id="fade"></div>
+    <div id="startScreen">
+      <div class="ring a"></div>
+      <div class="ring b"></div>
+      <div class="line a"></div>
+      <canvas id="atom"></canvas>
+      <button id="start" type="button">start</button>
+      <div id="levels">
+        <div class="level chosen" data-max="20">easy <span>first 20 elements</span></div>
+        <div class="level" data-max="59">medium <span>half the table</span></div>
+        <div class="level" data-max="118">hard <span>the whole table</span></div>
+      </div>
+
+      <div id="hydrogen"><small>1</small>H</div>
+    </div>
+
+    <div id="game">
+
+      <div id="rounds">
+        <div class="cube on"></div>
+        <div class="cube"></div>
+        <div class="cube"></div>
+        <div class="cube"></div>
+        <div class="cube"></div>
+        <p id="score"></p>
+        <div id="quit">
+          <span id="sure">are you sure?
+            <button id="yes" type="button">yes</button>
+            <button id="no" type="button">no</button>
+          </span>
+          <button id="x" type="button">x</button>
+        </div>
+      </div>
+
+      <div id="left">
+        <canvas id="bohr"></canvas>
+      </div>
+
+      <div id="middle">
+        <label>electron configuration
+          <input id="inConfig" placeholder="1s2 2s2 2p6">
+        </label>
+        <label>valence electrons
+          <input id="inValence" type="number">
+        </label>
+        <label>which element
+          <input id="inElement" placeholder="symbol">
+        </label>
+        <button id="check" type="button">check</button>
+        <p id="feedback"></p>
+      </div>
+
+      <div id="right"></div>
+
+      <div id="drawer">
+        <div id="tab">periodic table glance</div>
+        <div id="table"></div>
+      </div>
+
+      <div id="popup">
+        <div id="popupBox">
+          <p id="popupTitle">game over</p>
+          <p id="popupScore"></p>
+          <div id="summary"></div>
+          <div id="popupButtons">
+            <button id="again" type="button">play again</button>
+            <button id="back" type="button">back to start</button>
+          </div>
+        </div>
+      </div>
+    </div> 
+
+    <script>
+
+      //the maf part, holy f this took so long for me
+      //to conseptualize, holy shit balls
+
+      let playing = false
+      const dots = 30000; 
+      let zoom = 5.5; //in refrence to the page
+      const startButton = document.getElementById('start');
+      
+      const range = 13; //placement from center
+      const spin = -0.30;
+
+      const dotsRandom = [];
+
+      while (dotsRandom.length < dots) {
+
+        const x = (Math.random() * 2 - 1) * range;
+        const y = (Math.random() * 2 - 1) * range;
+        const z = (Math.random() * 2 - 1) * range;
+
+        const d = Math.sqrt (x * x + y * y + z * z); //3D pythag, distance
+        const psi = Math.exp(-2 * d); //e^(-2r)/pi or concentration
+        
+        if (Math.random() < psi){
+          dotsRandom.push([x, y, z]); 
+          //if 1-0 is less then psi, push it up.
+          //0d = 1psi = 100% of being pushed
+          //therefore a 0.5psi = 50% of being pushed
+          //allowing for the concentrations to be similar
+          //to that of an actual hyrdrogen atom
+        }
+      };
+
+      //drawing dem on da screent
+
+      /** @type {HTMLCanvasElement} */
+      const canvas = document.getElementById('atom');
+      const ctx = canvas.getContext('2d'); //not 3d bc i did the math
+
+      let w;
+      let h;
+      
+      /** @type {HTMLCanvasElement} */ // so some of the things actually show up
+      function resizeWindow() {
+        const dpr = window.devicePixelRatio || 1; //scales the canvas so a canvas pixel doesn't stretch against dpr ones
+        w = innerWidth;
+        h = innerHeight;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      addEventListener('resize', resizeWindow); //when resize is called, do resizeWindow();
+      resizeWindow(); // so it does it from the begining
+
+      //animation
+
+      let lastFrame = 0;
+
+      function frame(ms) {
+        const dt = Math.min((ms - lastFrame) / 1000, 0.05); // seconds since last frame, capped
+        lastFrame = ms;
+        if (playing) { requestAnimationFrame(frame); return; } //game is up, so stop
+        const angle = ms / 1000 * spin; //ms into seconds bc frames from browser is in ms
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle); // once per frame not once per dot, for rotation
+
+        if (startButton.matches(':hover')) {
+          zoom -= 11 * dt; //hovering, same speed as 0.23 per frame at 60fps
+          if (zoom < 3.5) {
+            zoom = 3.5;
+          }
+        } else {
+          zoom += 11 * dt;
+          if (zoom > 7) {
+            zoom = 7;
+          }
+        }
+        
+        const scale = Math.min(w, h) / 2 / zoom; //pixels per bohr radi
+        
+        const tilt = 0.6;
+        const cosT = Math.cos(tilt);
+        const sinT = Math.sin(tilt);
+
+        ctx.clearRect(0, 0, w, h); //so it doesn't smear
+        ctx.fillStyle = '#FFF';
+
+        for (const [x,y,z] of dotsRandom) { //thorugh each dot in the list
+          const sideways = x * cos -z * sin; //new dot's l/r postition
+          const depth1 = x * sin +z * cos; //new dot's depth posotion
+
+          const up = y * cosT - depth1 * sinT; //new sideways plus tilt
+          const depth = y * sinT + depth1 * cosT; //new depth plus tilt
+          
+          const near = Math.max(0, Math.min(1, 0.5 + depth / 8)); // 0 far, 1 near, makes it into a number 0-1
+          const size = 0.5 + 1.2 * near; //base + extra * near, dots get bigger
+          
+          ctx.globalAlpha = 0.15 +0.4 *near;
+          ctx.fillRect(w/2 + sideways * scale - size /2, h/2 -up*scale - size/2, size, size) // left, top, width, height
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      requestAnimationFrame(frame);
+
+      const fade = document.getElementById('fade');
+      let fading = false;
+
+      // fade to black, run the swap while it's black, fade back in
+      function fadeTo(swap) {
+        if (fading) return;
+        fading = true;
+        fade.classList.add('show');
+        setTimeout(() => {
+          swap();
+          fade.classList.remove('show');
+          setTimeout(() => { fading = false; }, 600);
+        }, 600);                       // matches the CSS transition time
+      }
+
+     startButton.addEventListener('click', () => {
+      fadeTo(() => {
+        playing = true;
+        document.getElementById('startScreen').style.display = 'none';
+        document.getElementById('game').style.display = 'grid';
+        startGame();
+        startBohr();
+      });
+    });
+    </script>
+
+        <script>
+      // bohr timeeee
+      class Electron {
+        constructor(ring, angle) {
+          this.ring = ring;               // 0 = closest ring
+          this.angle = angle;
+          this.speed = 1.2 / (ring + 1);  // inner rings go faster
+        }
+
+        update(dt) {
+          this.angle += this.speed * dt;
+        }
+
+        draw(c, cx, cy, gap) {
+          const r = (this.ring + 1) * gap;
+          c.beginPath();
+          c.arc(cx + Math.cos(this.angle) * r, cy + Math.sin(this.angle) * r, 3, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      class Atom {
+        constructor(shells) {
+          this.shells = shells;
+          this.electrons = [];
+
+          shells.forEach((count, ring) => {
+            for (let i = 0; i < count; i++) {
+              this.electrons.push(new Electron(ring, i / count * Math.PI * 2)); // spread evenly
+            }
+          });
+        }
+
+        draw(c, cx, cy, gap, dt) {
+          c.fillStyle = '#FFF';
+          c.strokeStyle = '#FFF';
+
+          // rings
+          c.globalAlpha = 0.3;
+          for (let i = 1; i <= this.shells.length; i++) {
+            c.beginPath();
+            c.arc(cx, cy, i * gap, 0, Math.PI * 2);
+            c.stroke();
+          }
+
+          // nucleus
+          c.globalAlpha = 1;
+          c.beginPath();
+          c.arc(cx, cy, 8, 0, Math.PI * 2);
+          c.fill();
+
+          // electrons
+          for (const e of this.electrons) {
+            e.update(dt);
+            e.draw(c, cx, cy, gap);
+          }
+        }
+      }
+
+      let bohrAtom;
+
+      const MAX_RINGS = 7; //duh
+
+      // the canvas
+      const bohr = document.getElementById('bohr');
+      const bctx = bohr.getContext('2d');
+      let bw = 0;
+      let bh = 0;
+
+      function resizeBohr() {
+        const dpr = window.devicePixelRatio || 1;
+        bw = bohr.clientWidth;
+        bh = bohr.clientHeight;
+        bohr.width = bw * dpr;
+        bohr.height = bh * dpr;
+        bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      addEventListener('resize', resizeBohr);
+
+      // animation
+      let last = 0;
+
+      function bohrLoop(ms) {
+        const dt = (ms - last) / 1000; 
+        last = ms;
+
+        const outer = Math.min(bw, bh) / 2 * 0.95;  // room for MAX_RINGS rings
+        bctx.clearRect(0, 0, bw, bh);
+        bohrAtom.draw(bctx, outer, bh / 2, outer / MAX_RINGS, dt); // x = outer, so it sits on the left
+
+        bohrFrame = requestAnimationFrame(bohrLoop);
+      }
+
+      // the game script calls these when a game starts or you quit
+      let bohrFrame;
+
+      function startBohr() {
+        cancelAnimationFrame(bohrFrame); // never run two loops at once
+        resizeBohr();                  // the canvas only has a size once the game screen is showing
+        last = performance.now();      // so the electrons don't jump after a pause
+        bohrFrame = requestAnimationFrame(bohrLoop);
+      }
+
+      function stopBohr() {
+        cancelAnimationFrame(bohrFrame);
+      }
+
+    </script>
+
+    <script>
+         
+      //periodic table
+
+      const SYMBOLS = [
+        "H","He",
+        "Li","Be","B","C","N","O","F","Ne",
+        "Na","Mg","Al","Si","P","S","Cl","Ar",
+        "K","Ca","Sc","Ti","V","Cr","Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br","Kr",
+        "Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd","Ag","Cd","In","Sn","Sb","Te","I","Xe",
+        "Cs","Ba","La","Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu",
+        "Hf","Ta","W","Re","Os","Ir","Pt","Au","Hg","Tl","Pb","Bi","Po","At","Rn",
+        "Fr","Ra","Ac","Th","Pa","U","Np","Pu","Am","Cm","Bk","Cf","Es","Fm","Md","No","Lr",
+        "Rf","Db","Sg","Bh","Hs","Mt","Ds","Rg","Cn","Nh","Fl","Mc","Lv","Ts","Og"
+      ];
+
+      //how it looks
+      const TABLE = [
+        "1 . . . . . . . . . . . . . . . . 2",
+        "3 4 . . . . . . . . . . 5 6 7 8 9 10",
+        "11 12 . . . . . . . . . . 13 14 15 16 17 18",
+        "19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36",
+        "37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54",
+        "55 56 . 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86",
+        "87 88 . 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118",
+        ". . . . . . . . . . . . . . . . . .",
+        ". . 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 .",
+        ". . 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 ."
+      ];
+
+      const tableBox = document.getElementById('table');
+
+      for (const row of TABLE) {
+        for (const z of row.split(' ')) {
+          const cell = document.createElement('div');
+          if (z !== '.') {
+            cell.className = 'cell';
+            cell.innerHTML = '<small>' + z + '</small>' + SYMBOLS[z - 1];
+          }
+          tableBox.appendChild(cell);
+        }
+      }
+    </script>
+
+    <script>
+      //oribital boxes
+
+      // the order orbitals fill in, and how many electrons each one holds
+      const filled = [
+        ["1s",2],["2s",2],["2p",6],["3s",2],["3p",6],["4s",2],["3d",10],["4p",6],["5s",2],["4d",10],
+        ["5p",6],["6s",2],["4f",14],["5d",10],["6p",6],["7s",2],["5f",14],["6d",10],["7p",6]
+      ];
+
+      // fill in the normal order until the electrons run out
+      function fillByRule(z) {
+        const config = {};
+        let left = z;
+        for (const [name, cap] of filled) {
+          if (left <= 0) break;
+          config[name] = Math.min(cap, left);
+          left -= config[name];
+        }
+        return config;
+      }
+
+      // elements that don't follow the normal order
+      const EXCEPTIONS = {
+        24: "[Ar] 3d5 4s1",            // Cr
+        29: "[Ar] 3d10 4s1",           // Cu
+        41: "[Kr] 4d4 5s1",            // Nb
+        42: "[Kr] 4d5 5s1",            // Mo
+        44: "[Kr] 4d7 5s1",            // Ru
+        45: "[Kr] 4d8 5s1",            // Rh
+        46: "[Kr] 4d10",               // Pd
+        47: "[Kr] 4d10 5s1",           // Ag
+        57: "[Xe] 5d1 6s2",            // La
+        58: "[Xe] 4f1 5d1 6s2",        // Ce
+        64: "[Xe] 4f7 5d1 6s2",        // Gd
+        78: "[Xe] 4f14 5d9 6s1",       // Pt
+        79: "[Xe] 4f14 5d10 6s1",      // Au
+        89: "[Rn] 6d1 7s2",            // Ac
+        90: "[Rn] 6d2 7s2",            // Th
+        91: "[Rn] 5f2 6d1 7s2",        // Pa
+        92: "[Rn] 5f3 6d1 7s2",        // U
+        93: "[Rn] 5f4 6d1 7s2",        // Np
+        96: "[Rn] 5f7 6d1 7s2",        // Cm
+        103: "[Rn] 5f14 7s2 7p1"       // Lr
+      };
+
+      const NOBLE_GASES = { he: 2, ne: 10, ar: 18, kr: 36, xe: 54, rn: 86, og: 118 };
+
+      // so it gets how its typed in
+      function parseConfig(text) {
+        text = text.toLowerCase().replace(/\[(\w+)\]/g, (match, gas) => {
+          return NOBLE_GASES[gas] ? ' ' + configText(fillByRule(NOBLE_GASES[gas])) + ' ' : ' ';
+        });
+
+        const config = {};
+        // a digit, a letter, then the count stopping at the nexr
+        for (const m of text.matchAll(/(\d)([spdf])(\d+?)(?=\d[spdf]|\D|$)/g)) {
+          const count = Number(m[3]);
+          if (count > 0) config[m[1] + m[2]] = count;
+        }
+        return config;
+      }
+
+      // config object -> text, in shell order: "1s2 2s2 2p6 3s2 3p6 3d6 4s2"
+      function configText(config) {
+        return Object.keys(config)
+          .sort((a, b) => a[0] - b[0] || 'spdf'.indexOf(a[1]) - 'spdf'.indexOf(b[1])) // by shell, then s p d f
+          .map(name => name + config[name])
+          .join(' ');
+      }
+
+      function getConfig(z) {
+        return EXCEPTIONS[z] ? parseConfig(EXCEPTIONS[z]) : fillByRule(z);
+      }
+
+      // order and spacing don't matter
+      function sameConfig(typed, config) {
+        return configText(parseConfig(typed)) === configText(config);
+      }
+
+      // from an atomic number, work out every right answer
+      function getAnswers(z) {
+        const config = getConfig(z);
+        const shells = []; // electrons per ring. ring 1 holds everything with n = 1, and so on
+
+        for (const name in config) {
+          const ring = Number(name[0]) - 1;
+          shells[ring] = (shells[ring] || 0) + config[name];
+        }
+
+        return {
+          symbol: SYMBOLS[z - 1],
+          config: config,
+          configText: configText(config),
+          shells: shells,
+          valence: shells[shells.length - 1] // electrons in the outer ring
+        };
+      }
+    </script>
+
+    <script>
+     
+      //
+
+      function make(className, parent) { // makes a div, puts it in parent
+        const div = document.createElement('div');
+        div.className = className;
+        parent.appendChild(div);
+        return div;
+      }
+
+      const SIZE = { s: 1, p: 3, d: 5, f: 7 };                            // boxes per subshell
+      const SHELL_TYPES = ["", "s", "sp", "spd", "spdf", "spdf", "spd", "sp"]; // subshells in shells 1-7
+      const ARROWS = ['', '↑', '↑↓'];
+      const rightBox = document.getElementById('right');
+      const allBoxes = [];
+
+      for (let n = 7; n >= 1; n--) { // shell 7 on top, shell 1 at the bottom
+        const row = make('row', rightBox);
+
+        for (const type of 'spdf') {
+          const slot = make('slot', row); // stays empty if this shell has no such subshell
+          if (!SHELL_TYPES[n].includes(type)) continue;
+
+          const boxes = make('boxes', slot);
+          for (let i = 0; i < SIZE[type]; i++) {
+            const box = make('box', boxes);
+            box.state = 0;
+            box.onclick = () => {
+              box.state = (box.state + 1) % 3;
+              box.textContent = ARROWS[box.state];
+            };
+            allBoxes.push(box);
+          }
+
+          make('name', slot).textContent = n + type; // like "2p"
+        }
+      }
+
+      // the game calls this at the start of every round
+      function clearBoxes() {
+        for (const box of allBoxes) {
+          box.state = 0;
+          box.textContent = '';
+        }
+      }
+    </script>
+
+    <script>
+      //the game stuf
+
+      const ROUNDS = 5;
+      const GLANCE_SECONDS = 10; // one table glance per round, and it lasts this long
+
+      // mix up a list
+      function shuffle(list) {
+        for (let i = list.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+        return list;
+      }
+
+      //difficulty
+      const levels = document.querySelectorAll('.level');
+      let maxZ = Number(document.querySelector('.level.chosen').dataset.max); // the quiz asks elements 1 to this
+
+      levels.forEach(level => level.addEventListener('click', () => {
+        levels.forEach(other => other.classList.remove('chosen')); // the old choice fades
+        level.classList.add('chosen');
+        maxZ = Number(level.dataset.max);
+      }));
+
+      //page items
+      const cubes = document.querySelectorAll('.cube');
+      const inConfig = document.getElementById('inConfig');
+      const inElement = document.getElementById('inElement');
+      const inValence = document.getElementById('inValence');
+      const checkBtn = document.getElementById('check');
+      const feedback = document.getElementById('feedback');
+      const scoreText = document.getElementById('score');
+      const drawer = document.getElementById('drawer');
+      const tab = document.getElementById('tab');
+      const quitBox = document.getElementById('quit');
+      const popup = document.getElementById('popup');
+      const popupScore = document.getElementById('popupScore');
+      const summary = document.getElementById('summary');
+
+      // save
+      let order = [];       // the atomic numbers for this game
+      let round = 0;        // 0 to 4
+      let score = 0;
+      let glanceUsed = false;  // you get one glance each round
+      let glanceTimer = null;  // the countdown while the table is up
+      let secondsLeft = 0;
+      let answers = null;   // the right answers for this round
+      let checked = false;  // did they press check this round yet
+      let over = false;     // is the game finished
+      let results = [];     // one entry per round, for the pop up: { symbol, points }
+
+      function startGame() {
+        const all = [];
+        for (let z = 1; z <= maxZ; z++) all.push(z);
+        order = shuffle(all).slice(0, ROUNDS); // 5 different elements
+
+        round = 0;
+        score = 0;
+        over = false;
+        results = [];
+        popup.classList.remove('show');
+        closeTable();
+        loadRound();
+      }
+
+      function loadRound() {
+        answers = getAnswers(order[round]);
+        bohrAtom = new Atom(answers.shells); // the atom on the left becomes this element
+        checked = false;
+        glanceUsed = false; // a new round gets a new glance
+        closeTable();       // and the table goes away if it was up
+        clearBoxes();       // and the orbital boxes are empty again
+
+        inConfig.value = '';
+        inElement.value = '';
+        inValence.value = '';
+        feedback.textContent = '';
+        checkBtn.textContent = 'check';
+        scoreText.textContent = 'score ' + score + ' / ' + ROUNDS * 3;
+
+        cubes.forEach((cube, i) => cube.classList.toggle('on', i === round)); // fill the current cube
+        inConfig.focus();
+      }
+
+      // puts one right answer under the check button, if you got it right it gets crossed out
+      function showAnswer(text, gotItRight) {
+        const line = document.createElement('div');
+        line.textContent = text;
+        if (gotItRight) line.className = 'right';
+        feedback.appendChild(line);
+      }
+
+      // check, then next
+      function check() {
+        if (over) return; // the pop up 
+        if (checked) { nextRound(); return; }
+
+        // one point for each right answer
+        const goodConfig = sameConfig(inConfig.value, answers.config);
+        const goodElement = inElement.value.trim().toLowerCase() === answers.symbol.toLowerCase();
+        const goodValence = inValence.value !== '' && Number(inValence.value) === answers.valence;
+
+        const points = goodConfig + goodElement + goodValence; // true counts as 1
+        score += points;
+        results.push({ symbol: answers.symbol, points: points });
+        checked = true;
+
+        feedback.textContent = '';
+        showAnswer(answers.configText, goodConfig);
+        showAnswer(answers.symbol, goodElement);
+        showAnswer(String(answers.valence), goodValence);
+
+        scoreText.textContent = 'score ' + score + ' / ' + ROUNDS * 3;
+        checkBtn.textContent = round < ROUNDS - 1 ? 'next' : 'finish';
+      }
+
+      function nextRound() {
+        round++;
+        if (round < ROUNDS) { loadRound(); return; }
+        endGame();
+      }
+
+      // the pop up with your score and a line for each round
+      function endGame() {
+        over = true;
+        stopBohr();                          // the atom stops moving
+        document.activeElement.blur();       // so enter can't do anything behind the pop up
+        feedback.textContent = '';
+        cubes.forEach(cube => cube.classList.remove('on'));
+
+        popupScore.textContent = 'score ' + score + ' / ' + ROUNDS * 3;
+        summary.innerHTML = '';
+        results.forEach((r, i) => {
+          const row = document.createElement('div');
+          row.innerHTML = '<span>round ' + (i + 1) + '</span><span>' + r.symbol + '</span><span>' + r.points + ' / 3</span>';
+          summary.appendChild(row);
+        });
+        popup.classList.add('show');
+      }
+
+      checkBtn.addEventListener('click', check);
+
+      // pressing enter in a box also checks
+      for (const input of [inConfig, inElement, inValence]) {
+        input.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+      }
+
+      
+      // one per round glance
+
+      function updateTab() {
+        if (drawer.classList.contains('open')) tab.textContent = 'closing in ' + secondsLeft + 's';
+        else if (glanceUsed) tab.textContent = 'glance used this round';
+        else tab.textContent = 'periodic table glance (' + GLANCE_SECONDS + ' sec)';
+      }
+
+      function closeTable() {
+        clearInterval(glanceTimer);
+        drawer.classList.remove('open');
+        updateTab();
+      }
+
+      tab.addEventListener('click', () => {
+        if (drawer.classList.contains('open')) { closeTable(); return; } // you can close it early, the glance is still used
+        if (glanceUsed) return;                                          // already used this round
+
+        glanceUsed = true;
+        secondsLeft = GLANCE_SECONDS;
+        drawer.classList.add('open');
+        updateTab();
+
+        glanceTimer = setInterval(() => {                                // runs once a second
+          secondsLeft--;
+          if (secondsLeft <= 0) closeTable();
+          else updateTab();
+        }, 1000);
+      });
+
+      //quit part
+      document.getElementById('x').addEventListener('click', () => quitBox.classList.add('asking'));
+      document.getElementById('no').addEventListener('click', () => quitBox.classList.remove('asking'));
+
+      function backToStart() {
+        fadeTo(() => {
+          quitBox.classList.remove('asking');
+          popup.classList.remove('show');
+          stopBohr();
+          closeTable();
+          playing = false;
+          document.getElementById('game').style.display = 'none';
+          document.getElementById('startScreen').style.display = '';
+        });
+      }
+
+      document.getElementById('yes').addEventListener('click', backToStart);
+      document.getElementById('back').addEventListener('click', backToStart);
+
+      document.getElementById('again').addEventListener('click', () => {
+        startGame();
+        startBohr();
+      });
+
+
+      //boom it goes now lmfao
+    </script>
+    <script>
+      const VIDEO_ID = "FtayRdrhiy8";
+
+      // first click anywhere starts the music
+      document.addEventListener("click", () => {
+        const frame = document.createElement("iframe");
+        frame.id = "musicFrame";
+        frame.allow = "autoplay";
+        frame.src = "https://www.youtube.com/embed/" + VIDEO_ID +
+          "?autoplay=1&loop=1&playlist=" + VIDEO_ID + "&controls=0";
+        document.body.appendChild(frame);
+      }, { once: true });
+    </script>
+  </body>
+</html>
